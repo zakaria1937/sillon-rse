@@ -66,6 +66,14 @@ test("quota Mistral atteint : message clair sans secours, bascule sur Groq si co
   delete process.env.SIM_QUOTA; delete process.env.GROQ_API_KEY;
 });
 
+test("le prompt système donne les seuils CSRD issus de l'Omnibus I", async () => {
+  const before = calls.length;
+  await handler(req(ok), { ip: "6.6.6.6" });
+  const system = calls[before].body.messages[0].content;
+  assert.match(system, /plus de 1 000 salariés ET plus de 450 M€/);
+  assert.match(system, /n'utilise jamais les anciens seuils CSRD/);
+});
+
 test("abonnement Mistral absent (402) : bascule sur Groq si configuré", async () => {
   process.env.SIM_BILLING = "1";
   const r1 = await handler(req(ok), { ip: "5.5.5.5" });
