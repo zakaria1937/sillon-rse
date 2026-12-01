@@ -10,6 +10,7 @@ globalThis.fetch = async (url, init) => {
   const body = JSON.parse(init.body);
   calls.push({ url, body, auth: init.headers.authorization });
   if (url.includes("mistral") && process.env.SIM_QUOTA) return new Response('{"message":"quota"}', { status: 429 });
+  if (url.includes("mistral") && process.env.SIM_BILLING) return new Response('{"type":"billing_no_api_budget_configured"}', { status: 402 });
   return sse(url.includes("groq") ? ["Secours"] : ["Bon", "jour"]);
 };
 const { default: handler } = await import("../netlify/functions/claude.mjs");
@@ -63,6 +64,17 @@ test("quota Mistral atteint : message clair sans secours, bascule sur Groq si co
   assert.equal(await r2.text(), "Secours");
   assert.match(calls.at(-1).url, /groq/);
   delete process.env.SIM_QUOTA; delete process.env.GROQ_API_KEY;
+});
+
+test("abonnement Mistral absent (402) : bascule sur Groq si configuré", async () => {
+  process.env.SIM_BILLING = "1";
+  const r1 = await handler(req(ok), { ip: "5.5.5.5" });
+  assert.equal(r1.status, 502);
+  process.env.GROQ_API_KEY = "test-groq";
+  const r2 = await handler(req(ok), { ip: "5.5.5.6" });
+  assert.equal(await r2.text(), "Secours");
+  assert.match(calls.at(-1).url, /groq/);
+  delete process.env.SIM_BILLING; delete process.env.GROQ_API_KEY;
 });
 
 test("sans clé configurée : service indisponible", async () => {
