@@ -87,8 +87,9 @@ async function callAI(kind, msgs, imgs) {
     if (res.ok && res.body) return { res, provider: name };
     last = { status: res.status, txt: await res.text().catch(() => "") };
     console.error(name, res.status, last.txt.slice(0, 300));
-    // On passe au fournisseur suivant si quota atteint, surcharge, modèle introuvable ou panne.
-    if (![401, 403, 404, 422, 429, 500, 502, 503, 529].includes(res.status)) break;
+    // On passe au fournisseur suivant si quota atteint, abonnement ou budget manquant (402),
+    // surcharge, modèle introuvable ou panne.
+    if (![401, 402, 403, 404, 422, 429, 500, 502, 503, 529].includes(res.status)) break;
   }
   return last;
 }
